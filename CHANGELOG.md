@@ -1,5 +1,10 @@
 # Changelog
 
+## [v0.11.2](https://github.com/mackerelio-labs/mcp-server/compare/v0.11.1...v0.11.2) - 2026-11-30
+
+- build(deps-dev): bump vitest from 5.1.0 to 5.1.1 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/168
+- build(deps-dev): bump msw from 3.0.3 to 3.0.7 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/169
+
 ## [v0.11.1](https://github.com/mackerelio-labs/mcp-server/compare/v0.11.0...v0.11.1) - 2026-11-24
 
 - build(deps): bump hono from 4.13.13 to 4.13.18 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/161
