@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { beforeEach, describe, it, expect } from "vitest";
+import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import { setupClient } from "../__tests__/setupClient.js";
 import { setupServer } from "../__tests__/setupServer.js";
 import { TraceTool } from "./traceTool.js";
@@ -10,6 +11,8 @@ import { MACKEREL_BASE_URL } from "../__tests__/mackerelClient.js";
 describe("Trace Tool", () => {
   const mackerelClient = new MackerelClient(MACKEREL_BASE_URL, "test-api");
   const traceTool = new TraceTool(mackerelClient);
+
+  beforeEach(() => mackerelClient.clearCache());
 
   describe("listTraces", () => {
     const mockListTracesData = {
@@ -242,8 +245,8 @@ describe("Trace Tool", () => {
         traceId: "trace123",
         spanId: "span1",
         name: "HTTP GET /api/users",
-        startTime: 1600000000000,
-        endTime: 1600000000500,
+        startTime: "2020-09-13T12:26:40.000Z",
+        endTime: "2020-09-13T12:26:40.500Z",
         attributes: {
           "http.method": "GET",
           "http.url": "/api/users",
@@ -264,8 +267,8 @@ describe("Trace Tool", () => {
         traceId: "trace123",
         spanId: "span2",
         name: "Database Query",
-        startTime: 1600000000200,
-        endTime: 1600000000800,
+        startTime: "2020-09-13T12:26:40.200Z",
+        endTime: "2020-09-13T12:26:40.800Z",
         attributes: {
           "db.statement": "SELECT * FROM users",
           "db.type": "postgresql",
@@ -288,8 +291,8 @@ describe("Trace Tool", () => {
         traceId: "trace123",
         spanId: "span3",
         name: "Cache lookup",
-        startTime: 1600000000050,
-        endTime: 1600000000080,
+        startTime: "2020-09-13T12:26:40.050Z",
+        endTime: "2020-09-13T12:26:40.080Z",
         attributes: {
           "cache.key": "user:12345",
         },
@@ -302,8 +305,8 @@ describe("Trace Tool", () => {
         traceId: "trace123",
         spanId: "span4",
         name: "API call with error status",
-        startTime: 1600000000900,
-        endTime: 1600000001000,
+        startTime: "2020-09-13T12:26:40.900Z",
+        endTime: "2020-09-13T12:26:41.000Z",
         attributes: {
           "http.method": "POST",
           "http.status_code": 500,
@@ -351,6 +354,7 @@ describe("Trace Tool", () => {
     expect(responseData.traceId).toBe("trace123");
     expect(responseData.summary.totalSpans).toBe(4);
     expect(responseData.summary.hasErrors).toBe(true);
+    expect(responseData.summary.totalDuration).toBe(1000);
     expect(responseData.summary.pageInfo.totalPages).toBe(1);
     expect(responseData.summary.pageInfo.currentPage).toBe(1);
     expect(responseData.summary.pageInfo.hasNextPage).toBe(false);
@@ -365,6 +369,11 @@ describe("Trace Tool", () => {
     expect(spanWithEvents.attributes).toBeUndefined();
     expect(spanWithEvents.hasError).toBe(true);
     expect(spanWithEvents.duration).toBe(600);
+    expect(spanWithEvents.startTime).toBe("2020-09-13T12:26:40.200Z");
+    expect(spanWithEvents.endTime).toBe("2020-09-13T12:26:40.800Z");
+    expect(
+      responseData.spans.map((span: { spanId: string }) => span.spanId),
+    ).toEqual(["span2", "span1", "span4", "span3"]);
   });
 
   it("should filter spans by duration", async () => {
@@ -393,6 +402,7 @@ describe("Trace Tool", () => {
 
     expect(responseData.summary.totalSpans).toBe(4);
     expect(responseData.spans).toHaveLength(2);
+    expect(responseData.summary.totalDuration).toBe(1000);
 
     // Should include the 500ms and 600ms spans, but not the 30ms cache span or 100ms API span
     const spanIds = responseData.spans.map((s: any) => s.spanId);
@@ -401,6 +411,81 @@ describe("Trace Tool", () => {
     expect(spanIds).not.toContain("span3");
     expect(spanIds).not.toContain("span4");
   });
+
+  it.each([
+    ["2020-09-13T12:26:40.000Z", "2020-09-13T12:26:40.000Z", 0],
+    ["2020-09-13T21:26:40.000+09:00", "2020-09-13T12:26:40.125Z", 125],
+  ])(
+    "should calculate duration from %s to %s",
+    async (startTime, endTime, expectedDuration) => {
+      mswServer.use(
+        http.get(MACKEREL_BASE_URL + "/api/v0/traces/trace123", () =>
+          HttpResponse.json({
+            spans: [{ ...mockTraceData.spans[0], startTime, endTime }],
+          }),
+        ),
+      );
+
+      const server = setupServer(
+        "get_trace",
+        { inputSchema: TraceTool.GetTraceToolInput.shape },
+        traceTool.getTrace,
+      );
+      const { client } = await setupClient(server);
+      const result = CallToolResultSchema.parse(
+        await client.callTool({
+          name: "get_trace",
+          arguments: { traceId: "trace123", duration: expectedDuration },
+        }),
+      );
+      const content = result.content[0];
+      if (content.type !== "text") {
+        throw new Error("Expected text content");
+      }
+      const responseData = JSON.parse(content.text);
+
+      expect(responseData.summary.totalDuration).toBe(expectedDuration);
+      expect(responseData.spans).toHaveLength(1);
+      expect(responseData.spans[0].duration).toBe(expectedDuration);
+      expect(responseData.spans[0].startTime).toBe(startTime);
+      expect(responseData.spans[0].endTime).toBe(endTime);
+    },
+  );
+
+  it.each(["startTime", "endTime"])(
+    "should report invalid %s instead of returning null duration",
+    async (field) => {
+      mswServer.use(
+        http.get(MACKEREL_BASE_URL + "/api/v0/traces/trace123", () =>
+          HttpResponse.json({
+            spans: [{ ...mockTraceData.spans[0], [field]: "invalid" }],
+          }),
+        ),
+      );
+
+      const server = setupServer(
+        "get_trace",
+        { inputSchema: TraceTool.GetTraceToolInput.shape },
+        traceTool.getTrace,
+      );
+      const { client } = await setupClient(server);
+      const result = CallToolResultSchema.parse(
+        await client.callTool({
+          name: "get_trace",
+          arguments: { traceId: "trace123" },
+        }),
+      );
+
+      expect(result.isError).toBe(true);
+      const content = result.content[0];
+      if (content.type !== "text") {
+        throw new Error("Expected text content");
+      }
+      expect(content.text).toContain(
+        "Invalid startTime or endTime for span span1",
+      );
+    },
+  );
 
   it("should return only error spans when errorSpansOnly is true", async () => {
     mswServer.use(
@@ -645,8 +730,8 @@ describe("Trace Tool", () => {
           traceId: "traceError1",
           spanId: "span1",
           name: "HTTP GET /api/users",
-          startTime: 1600000000000,
-          endTime: 1600000000500,
+          startTime: "2020-09-13T12:26:40.000Z",
+          endTime: "2020-09-13T12:26:40.500Z",
           attributes: {
             "http.method": "GET",
             "http.url": "/api/users",
@@ -661,8 +746,8 @@ describe("Trace Tool", () => {
           traceId: "traceError1",
           spanId: "span2",
           name: "Successful operation",
-          startTime: 1600000000600,
-          endTime: 1600000000700,
+          startTime: "2020-09-13T12:26:40.600Z",
+          endTime: "2020-09-13T12:26:40.700Z",
           attributes: {},
           events: [],
           status: { code: "OK" },
@@ -711,8 +796,8 @@ describe("Trace Tool", () => {
           traceId: "traceError2",
           spanId: "span1",
           name: "HTTP GET /api/users",
-          startTime: 1600000000000,
-          endTime: 1600000000500,
+          startTime: "2020-09-13T12:26:40.000Z",
+          endTime: "2020-09-13T12:26:40.500Z",
           attributes: {
             "http.method": "GET",
             "http.url": "/api/users",
@@ -727,8 +812,8 @@ describe("Trace Tool", () => {
           traceId: "traceError2",
           spanId: "span2",
           name: "Successful operation",
-          startTime: 1600000000600,
-          endTime: 1600000000700,
+          startTime: "2020-09-13T12:26:40.600Z",
+          endTime: "2020-09-13T12:26:40.700Z",
           attributes: {},
           events: [],
           status: { code: "OK" },
@@ -774,8 +859,8 @@ describe("Trace Tool", () => {
           traceId: "traceCaseInsensitive",
           spanId: "span1",
           name: "Service with ERROR status",
-          startTime: 1600000000000,
-          endTime: 1600000000500,
+          startTime: "2020-09-13T12:26:40.000Z",
+          endTime: "2020-09-13T12:26:40.500Z",
           attributes: {},
           events: [],
           status: { code: "ERROR", message: "Uppercase error" },
@@ -786,8 +871,8 @@ describe("Trace Tool", () => {
           traceId: "traceCaseInsensitive",
           spanId: "span2",
           name: "Service with Error status",
-          startTime: 1600000000600,
-          endTime: 1600000000700,
+          startTime: "2020-09-13T12:26:40.600Z",
+          endTime: "2020-09-13T12:26:40.700Z",
           attributes: {},
           events: [],
           status: { code: "Error", message: "Mixed case error" },
@@ -798,8 +883,8 @@ describe("Trace Tool", () => {
           traceId: "traceCaseInsensitive",
           spanId: "span3",
           name: "Successful operation",
-          startTime: 1600000000800,
-          endTime: 1600000000900,
+          startTime: "2020-09-13T12:26:40.800Z",
+          endTime: "2020-09-13T12:26:40.900Z",
           attributes: {},
           events: [],
           status: { code: "OK" },

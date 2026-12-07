@@ -10,8 +10,8 @@ interface TraceSpan {
   traceId: string;
   spanId: string;
   name: string;
-  startTime: number;
-  endTime: number;
+  startTime: string;
+  endTime: string;
   duration?: number;
   attributes?: Record<string, any>;
   events?: Array<{
@@ -30,8 +30,8 @@ interface TraceSpan {
 interface OptimizedSpan {
   spanId: string;
   name: string;
-  startTime: number;
-  endTime: number;
+  startTime: string;
+  endTime: string;
   duration: number;
   attributes?: Record<string, any>;
   events?: Array<{
@@ -249,7 +249,12 @@ export class TraceTool {
     includeAttributes: boolean,
     includeEvents: boolean,
   ): OptimizedSpan {
-    const duration = span.endTime - span.startTime;
+    const startTime = Date.parse(span.startTime);
+    const endTime = Date.parse(span.endTime);
+    if (!Number.isFinite(startTime) || !Number.isFinite(endTime)) {
+      throw new Error(`Invalid startTime or endTime for span ${span.spanId}`);
+    }
+    const duration = endTime - startTime;
     const hasError = this.hasSpanError(span);
 
     const optimized: OptimizedSpan = {
@@ -371,9 +376,11 @@ export class TraceTool {
 
       if (optimizedSpans.length > 0) {
         const traceStartTime = Math.min(
-          ...optimizedSpans.map((s) => s.startTime),
+          ...optimizedSpans.map((s) => Date.parse(s.startTime)),
         );
-        const traceEndTime = Math.max(...optimizedSpans.map((s) => s.endTime));
+        const traceEndTime = Math.max(
+          ...optimizedSpans.map((s) => Date.parse(s.endTime)),
+        );
         totalDuration = traceEndTime - traceStartTime;
       }
 
