@@ -229,19 +229,37 @@ describe("Dashboard Tool", () => {
   });
 
   it("updateDashboard", async () => {
+    const widgets = [
+      {
+        type: "graph",
+        title: "query graph",
+        graph: {
+          type: "query",
+          query: "http.response_time",
+          legend: "",
+          isStacked: true,
+        },
+        layout: { x: 0, y: 0, width: 6, height: 6 },
+      },
+    ];
     const updatedDashboard = {
       id: "dashboard1",
       title: "Updated Dashboard",
       memo: "Updated description",
       urlPath: "updated-path",
-      widgets: [],
+      widgets,
       createdAt: 1600000000,
       updatedAt: 1600000240,
     };
+    let requestBody: any;
     mswServer.use(
-      http.put(MACKEREL_BASE_URL + "/api/v0/dashboards/dashboard1", () => {
-        return HttpResponse.json(updatedDashboard);
-      }),
+      http.put(
+        MACKEREL_BASE_URL + "/api/v0/dashboards/dashboard1",
+        async ({ request }) => {
+          requestBody = await request.json();
+          return HttpResponse.json(updatedDashboard);
+        },
+      ),
     );
 
     const server = setupServer(
@@ -258,7 +276,7 @@ describe("Dashboard Tool", () => {
         title: "Updated Dashboard",
         memo: "Updated description",
         urlPath: "updated-path",
-        widgets: [],
+        widgets,
       },
     });
 
@@ -269,6 +287,15 @@ describe("Dashboard Tool", () => {
           text: JSON.stringify(updatedDashboard),
         },
       ],
+    });
+
+    // zod strips keys that are not defined in the schema,
+    // so verify that everything sent in the request reaches the API intact.
+    expect(requestBody).toEqual({
+      title: "Updated Dashboard",
+      memo: "Updated description",
+      urlPath: "updated-path",
+      widgets,
     });
   });
 });
