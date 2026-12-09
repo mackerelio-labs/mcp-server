@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.11.2](https://github.com/mackerelio-labs/mcp-server/compare/v0.11.1...v0.11.2) - 2026-12-09
+
+- build(deps-dev): bump vitest from 5.1.0 to 5.1.1 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/168
+- build(deps-dev): bump msw from 3.0.3 to 3.0.7 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/169
+- build(deps-dev): bump vitest from 5.1.1 to 5.1.2 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/172
+- build(deps): bump cross-spawn from 7.0.6 to 7.1.2 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/174
+- build(deps-dev): bump msw from 3.0.7 to 3.0.8 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/171
+- fix: correct duration calculation in get_trace by @yohfee in https://github.com/mackerelio-labs/mcp-server/pull/175
+- Support isStacked in query graph of update_dashboard by @roodni in https://github.com/mackerelio-labs/mcp-server/pull/176
+- build(deps): bump actions/setup-node from 7.1.0 to 7.2.0 in /.github/actions/setup-latest-npm by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/178
+- build(deps): bump actions/setup-node from 7.1.0 to 7.2.0 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/177
+- build(deps-dev): bump @types/node from 26.6.6 to 26.6.11 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/173
+- build(deps): bump qs from 6.16.0 to 6.17.0 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/126
+
 ## [v0.11.1](https://github.com/mackerelio-labs/mcp-server/compare/v0.11.0...v0.11.1) - 2026-11-24
 
 - build(deps): bump hono from 4.13.13 to 4.13.18 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/161
