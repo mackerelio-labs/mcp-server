@@ -134,6 +134,12 @@ export class DashboardTool {
         .describe(
           'Query legend. by specifiying the label key  in `{{ }}`, it can be expanded to the value of the label. e.g. if you have a label `{ http.method: "GET" }` and you specify `method: {{http.method}}` in the `legend`, it will expand to `method: GET`.',
         ),
+      isStacked: z
+        .boolean()
+        .optional()
+        .describe(
+          "Whether the graph is stacked or line graph. Treated as false if omitted",
+        ),
     }),
     z.object({
       type: z.literal("unknown").describe("Unknown graph"),
