@@ -1,5 +1,14 @@
 # Changelog
 
+## [v0.11.3](https://github.com/mackerelio-labs/mcp-server/compare/v0.11.2...v0.11.3) - 2026-12-22
+
+- build(deps-dev): bump prettier from 3.10.1 to 3.10.2 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/179
+- build(deps): bump vite from 8.3.5 to 8.4.4 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/182
+- build(deps-dev): bump @types/node from 26.6.11 to 26.6.12 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/186
+- build(deps-dev): bump tsx from 4.23.15 to 4.23.16 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/184
+- build(deps-dev): bump tsdown from 0.23.7 to 0.23.10 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/187
+- build(deps-dev): bump prettier from 3.10.2 to 3.10.3 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/188
+
 ## [v0.11.2](https://github.com/mackerelio-labs/mcp-server/compare/v0.11.1...v0.11.2) - 2026-12-09
 
 - build(deps-dev): bump vitest from 5.1.0 to 5.1.1 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/168
