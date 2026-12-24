@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.11.4](https://github.com/mackerelio-labs/mcp-server/compare/v0.11.3...v0.11.4) - 2026-12-24
+
+- build(deps-dev): bump msw from 3.0.8 to 3.0.10 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/185
+
 ## [v0.11.3](https://github.com/mackerelio-labs/mcp-server/compare/v0.11.2...v0.11.3) - 2026-12-22
 
 - build(deps-dev): bump prettier from 3.10.1 to 3.10.2 by @dependabot[bot] in https://github.com/mackerelio-labs/mcp-server/pull/179
